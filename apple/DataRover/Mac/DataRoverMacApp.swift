@@ -72,6 +72,7 @@ struct DataRoverMacApp: App {
             }
         }
         .windowResizability(.contentSize)
+        .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Import ROM…") { importROM() }
@@ -145,6 +146,7 @@ struct EmulatorWindowView: View {
     @StateObject private var session: EmulatorSession
     @Binding private var installPackageRequest: Bool
     @State private var showControls = false
+    @State private var showToolbarControls = false
     @State private var paused = false
     @State private var optionMonitor: Any?
 
@@ -173,7 +175,32 @@ struct EmulatorWindowView: View {
         // otherwise offer the window no size to open at. This is the width the
         // 480x320 guest screen reaches 1:1 inside the rails.
         .frame(minWidth: 720, minHeight: 460)
+        .toolbar {
+            ToolbarItemGroup {
+                Button(paused ? "Resume" : "Pause", systemImage: paused ? "play" : "pause") {
+                    paused.toggle()
+                }
+                .help(paused ? "Resume emulation" : "Pause emulation")
+                .disabled(session.handle == nil || session.installing || session.browserInstallBusy)
+                Button("Save state", systemImage: "square.and.arrow.down") { session.saveNow() }
+                    .help("Save emulator state")
+                    .disabled(session.handle == nil)
+            }
+            ToolbarSpacer(.fixed)
+            ToolbarItem {
+                InstallStatusButton(session: session)
+            }
+            ToolbarSpacer(.fixed)
+            ToolbarItem {
+                Button("Controls", systemImage: "slider.horizontal.3") { showToolbarControls.toggle() }
+                    .help("DataRover controls")
+                    .popover(isPresented: $showToolbarControls) {
+                        EmulatorControls(session: session, loadPackage: loadPackage)
+                    }
+            }
+        }
         .onChange(of: showControls) { _, _ in updatePause() }
+        .onChange(of: showToolbarControls) { _, _ in updatePause() }
         .onChange(of: paused) { _, _ in updatePause() }
         .onChange(of: installPackageRequest) { _, requested in
             guard requested else { return }
@@ -195,18 +222,20 @@ struct EmulatorWindowView: View {
     /// The controls sheet and the View menu item both pause the guest, and
     /// the shell's only public lever for that is its menu-visible flag.
     private func updatePause() {
-        session.setMenuVisible(showControls || paused)
+        session.setMenuVisible(showControls || showToolbarControls || paused)
     }
 
     /// The guest paces the transfer, so it has to be running: close the sheet
     /// (which un-pauses the emulation worker) before the panel opens.
     private func loadPackage() {
         showControls = false
+        showToolbarControls = false
         DispatchQueue.main.async { choosePackage() }
     }
 
     private func choosePackage() {
         showControls = false
+        showToolbarControls = false
         guard let url = chooseFile(type: .magicCapPackage) else { return }
         session.installPackage(url)
     }

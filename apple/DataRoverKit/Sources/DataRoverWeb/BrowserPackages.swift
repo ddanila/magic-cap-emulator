@@ -6,6 +6,14 @@ public struct BrowserPackage: Equatable, Sendable {
     public let url: URL
     public let size: Int
     public let sha256: String
+    public var displayName: String {
+        switch name {
+        case "EtherLinkIII.pkg": "EtherLink driver"
+        case "WebBrowser40.mc2": "Web Browser 4.0"
+        case "MagicJavaScript.pkg": "MagicJavaScript"
+        default: name
+        }
+    }
     public init(name: String, url: URL, size: Int, sha256: String) {
         self.name = name; self.url = url; self.size = size; self.sha256 = sha256
     }

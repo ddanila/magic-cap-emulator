@@ -54,6 +54,11 @@ public struct DeviceShellView<Screen: View, Controls: View>: View {
                 VStack {
                     OptionControl(side: 1, session: session)
                     Spacer(minLength: 12)
+                    #if os(iOS)
+                    InstallStatusButton(session: session)
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                    #endif
                 }
                 .padding(.vertical, 24)
                 .frame(width: rail)

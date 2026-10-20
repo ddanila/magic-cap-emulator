@@ -24,6 +24,39 @@ MagicJavaScript and the EtherLink III driver from joshcarter.com, checks each
 against a pinned SHA-256, turns guest networking on (relaunch once), and sends
 the packages through the Storeroom computer. Nothing is bundled with the app.
 
+Installation status lives in the Mac toolbar's Packages button (the download
+icon on the right rail on iOS). Its popover shows progress, transferred packages
+and the next steps. Close it with its close button, Escape, or by clicking
+outside it; the guest screen stays clear and the transfer keeps running.
+Controls also keep the guest running while an install is active.
+
+After a failed transfer, stop and close Computer Link in Magic Cap, choose
+**Retry unfinished packages**, and reopen the Storeroom computer. Packages
+successfully transferred during this running session are skipped. These receipts
+are intentionally not retained across an app relaunch or emulator restart:
+the restored guest state might predate a transfer. A transfer receipt confirms
+the PCLink exchange; accept any final package prompts in Magic Cap too.
+
+Large packages can take several minutes at the emulated serial rate. Both
+native and PTY transports time out only after ten seconds without write
+progress, rather than ten seconds for the entire package. The host progress
+bar advances as bytes enter the serial queue and waits at 90% for the guest's
+final reply. To reproduce the browser-size transfer using isolated state:
+
+```sh
+CORE_LIBRARY=/path/to/libDataRoverCoreMac.a \
+ROM_PATH=/path/to/magiccap-usa.image \
+PACKAGE_PATH=/path/to/WebBrowser40.mc2 tools/test_core_install.sh
+```
+
+Verified on macOS: the 508,892-byte Web Browser 4.0 package failed during
+transmission with the old ten-second total deadline and completed the PCLink
+exchange with the inactivity deadline. The shared package suite passes all
+127 tests, including retrying after the browser fails without retransferring
+EtherLink and rejecting a second simultaneous install. The native toolbar
+status popover was opened and dismissed in the running app. This transfer
+check is separate from the in-guest browsing acceptance below.
+
 The guest browser has no TLS. A pinned patch
 (`apple/DataRover/scripts/patches/libslirp-http-redirect.patch`) makes
 libslirp send every guest TCP connection to port 80 to a loopback proxy in the

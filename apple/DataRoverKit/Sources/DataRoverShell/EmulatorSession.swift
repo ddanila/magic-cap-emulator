@@ -18,6 +18,7 @@ public final class EmulatorSession: ObservableObject {
     @Published public private(set) var installing = false
     @Published public private(set) var installProgress = -1
     @Published public private(set) var packageMessage = ""
+    @Published public private(set) var packageFailed = false
     @Published public private(set) var networkMessage = "Network bridge off"
     @Published public private(set) var audioMessage = ""
     @Published public private(set) var batteryMessage = ""
@@ -46,6 +47,32 @@ public final class EmulatorSession: ObservableObject {
         didSet { UserDefaults.standard.set(simplifyPages, forKey: "datarover.web.simplify") }
     }
     @Published public private(set) var webBrowserSetup: WebBrowserSetup = .idle
+    private var browserInstaller = BrowserInstaller()
+
+    @MainActor public var installedBrowserPackages: Set<String> {
+        browserInstaller.completedPackageNames
+    }
+
+    public var browserInstallBusy: Bool {
+        switch webBrowserSetup {
+        case .downloading, .installing: true
+        default: false
+        }
+    }
+
+    public var installStatusTitle: String {
+        if installing { return "Installing package…" }
+        switch webBrowserSetup {
+        case .downloading: return "Downloading browser…"
+        case .installing: return "Installing browser…"
+        case .needsRelaunch: return "Relaunch needed"
+        case .failed: return "Installation needs attention"
+        case .installed: return "Browser transferred"
+        case .idle:
+            if packageFailed { return "Installation needs attention" }
+            return packageMessage.isEmpty ? "Packages" : "Package transferred"
+        }
+    }
 
     public enum WebBrowserSetup: Equatable {
         case idle
@@ -146,7 +173,7 @@ public final class EmulatorSession: ObservableObject {
     }
 
     private func updatePause() {
-        let paused = !foreground || menuVisible
+        let paused = !foreground || (menuVisible && !installing && !browserInstallBusy)
         guard paused != isPaused else { return }
         isPaused = paused
         updateHostSync()
@@ -188,7 +215,13 @@ public final class EmulatorSession: ObservableObject {
     }
 
     public func restart() {
-        guard let handle else { return }
+        guard let handle, !installing, !browserInstallBusy else { return }
+        // Restart may restore an older guest state. Host receipts from this
+        // session must not cause packages to be skipped in a different state.
+        browserInstaller = BrowserInstaller()
+        webBrowserSetup = .idle
+        packageMessage = ""
+        packageFailed = false
         audioOutput?.stop()
         coreRestart(handle)
         updateHostSync()
@@ -206,6 +239,7 @@ public final class EmulatorSession: ObservableObject {
         case .downloading, .installing: return
         default: break
         }
+        webBrowserSetup = .idle
         let packagesDir = self.packagesDir
         Task { @MainActor [weak self] in
             let data: Data
@@ -226,6 +260,8 @@ public final class EmulatorSession: ObservableObject {
     private func install(_ data: Data, name: String) async -> Bool {
         guard let handle, !installing else { return false }
         installing = true
+        packageFailed = false
+        updatePause()
         installProgress = 0
         // The guest speaks first, and only once its Storeroom computer is
         // opened, so say what the user has to do on the device.
@@ -248,49 +284,68 @@ public final class EmulatorSession: ObservableObject {
     /// Downloads Web Browser 4.0 and its driver, turns networking on, then
     /// installs each package through the Storeroom computer.
     public func installWebBrowser() {
-        guard webBrowserSetup != .downloading, !installing else { return }
+        guard handle != nil, !browserInstallBusy, !installing else { return }
         webBrowserSetup = .downloading
+        packageFailed = false
+        updatePause()
         packageMessage = "Downloading Web Browser…"
         let directory = URL(fileURLWithPath: packagesDir).appendingPathComponent("Web Browser")
         Task { @MainActor [weak self] in
-            var files: [(BrowserPackage, URL)] = []
+            var files: [String: URL] = [:]
             for package in BrowserPackages.all {
                 do {
-                    files.append((package, try await PackageDownloader().ensure(package, in: directory)))
+                    files[package.name] = try await PackageDownloader().ensure(package, in: directory)
                 } catch PackageDownloadError.checksumMismatch(let name) {
                     self?.webBrowserSetup = .failed("\(name) didn't match its expected checksum, so it wasn't installed.")
-                    if let self, case .failed(let message) = self.webBrowserSetup { self.packageMessage = message }
+                    if let self, case .failed(let message) = self.webBrowserSetup {
+                        self.packageMessage = message
+                        self.updatePause()
+                    }
                     return
                 } catch {
                     self?.webBrowserSetup = .failed("Couldn't download \(package.name). Check the connection and try again.")
-                    if let self, case .failed(let message) = self.webBrowserSetup { self.packageMessage = message }
+                    if let self, case .failed(let message) = self.webBrowserSetup {
+                        self.packageMessage = message
+                        self.updatePause()
+                    }
                     return
                 }
             }
             guard let self else { return }
+            defer { self.updatePause() }
             guard self.networkEnabled else {
                 UserDefaults.standard.set(true, forKey: "datarover.network.enabled")
                 self.webBrowserSetup = .needsRelaunch
                 self.packageMessage = "Guest networking is on. Quit and reopen DataRover, then choose Install Web Browser again."
                 return
             }
-            for (package, file) in files {
-                self.webBrowserSetup = .installing(package.name)
-                guard let data = try? Data(contentsOf: file), await self.install(data, name: package.name) else {
-                    self.webBrowserSetup = .failed("The DataRover didn't accept \(package.name). Open the Storeroom computer and try again.")
-                    return
+            do {
+                try await self.browserInstaller.installRemaining { package in
+                    self.webBrowserSetup = .installing(package.name)
+                    guard let file = files[package.name], let data = try? Data(contentsOf: file) else { return false }
+                    return await self.install(data, name: package.name)
                 }
+                self.webBrowserSetup = .installed
+                self.packageMessage = "All three packages have transferred. Accept any remaining prompts in Magic Cap, then finish the Internet Center setup below."
+            } catch BrowserInstallError.transferFailed(let name) {
+                let message = "The transfer of \(name) did not finish. In Magic Cap, stop and close Computer Link, then retry and reopen the Storeroom computer. Packages already transferred in this session will be skipped."
+                self.webBrowserSetup = .failed(message)
+                self.packageMessage = message
+            } catch {
+                self.webBrowserSetup = .failed("Browser installation is already running.")
+                self.packageMessage = "Browser installation is already running."
             }
-            self.webBrowserSetup = .installed
         }
     }
 
     private func finishInstall(ok: Bool, name: String) {
         installing = false
+        packageFailed = !ok
         installProgress = -1
         packageMessage = ok
             ? "\(name) installed."
-            : "The DataRover did not accept \(name). Leave it running on its desk and try again."
+            : "The transfer of \(name) did not finish. Stop and close Computer Link in Magic Cap, then retry and reopen the Storeroom computer."
+        updatePause()
     }
 
     public func clearPackageMessage() {

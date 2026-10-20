@@ -1,8 +1,8 @@
-// EmulatorBody.swift — guest screen + install banner + boot state.
+// EmulatorBody.swift — guest screen and boot state.
 import DataRoverKit
 import SwiftUI
 
-/// Guest screen + install banner + boot state, parameterized by the
+/// Guest screen and boot state, parameterized by the
 /// platform's framebuffer and pen-overlay views.
 public struct EmulatorBody<Framebuffer: View, Overlay: View>: View {
     @ObservedObject private var session: EmulatorSession
@@ -27,9 +27,6 @@ public struct EmulatorBody<Framebuffer: View, Overlay: View>: View {
             } else {
                 framebuffer()
                 overlay()
-            }
-            if session.installing || !session.packageMessage.isEmpty {
-                InstallStatusBanner(session: session)
             }
         }
     }

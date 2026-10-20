@@ -28,13 +28,7 @@ public struct EmulatorControls: View {
         case .installing(let name):
             Text("Installing \(name). Open the Storeroom computer on the DataRover.").font(.footnote)
         case .installed:
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Installed. To finish, on the DataRover:").font(.footnote)
-                Text("1. Downtown, open the Internet Center and add a provider.").font(.footnote)
-                Text("2. Add the EtherLink LAN connection with address 10.0.2.15.").font(.footnote)
-                Text("3. On the provider’s locations tab, set home to use EtherLink LAN.").font(.footnote)
-                Text("4. Open Web Browser and go to http://10.0.2.2/").font(.footnote)
-            }
+            BrowserSetupInstructions()
         case .failed(let message):
             Text(message).font(.footnote).foregroundStyle(.red)
         }
@@ -65,6 +59,7 @@ public struct EmulatorControls: View {
                     session.restart()
                     dismiss()
                 }
+                .disabled(session.installing || session.browserInstallBusy)
                 Button("Load package…", systemImage: "shippingbox") { loadPackage() }
             }
             Section {
@@ -72,7 +67,7 @@ public struct EmulatorControls: View {
                     session.installWebBrowser()
                     dismiss()   // the guest must run to answer the Storeroom transfer
                 }
-                .disabled(session.installing || session.webBrowserSetup == .downloading)
+                .disabled(session.handle == nil || session.installing || session.browserInstallBusy)
                 webBrowserStatus
                 Toggle("Simplify pages", isOn: $session.simplifyPages)
                 Text("Removes scripts and styles and shrinks images so modern sites fit. Turn off to see pages as sent.")
