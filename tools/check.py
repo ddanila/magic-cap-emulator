@@ -21,6 +21,31 @@ ROM_NAMES = {
 }
 
 
+def checkout_warnings(mame: Path) -> list[str]:
+    warnings = []
+    if (mame / ".git").exists() and shutil.which("git"):
+        branch = subprocess.run(
+            ["git", "-C", mame, "branch", "--show-current"],
+            capture_output=True, text=True, check=False,
+        ).stdout.strip()
+        # Detached revisions are useful for reproducing older builds.
+        if branch and branch != "custom":
+            warnings.append(f"MAME is on {branch!r}. Expected ddanila/mame custom. "
+                            "Use --mame-dir to select another worktree.")
+    binary = mame / "datarover"
+    if binary.is_file():
+        built = binary.stat().st_mtime_ns
+        for pattern in ("mame/skeleton/datarover.*", "mame/layout/datarover*.lay",
+                        "devices/bus/pccard/3c589.*", "osd/modules/netdev/slirp.cpp",
+                        "libdatarover/*.cpp", "libdatarover/*.h"):
+            for source in (mame / "src").glob(pattern):
+                if source.stat().st_mtime_ns > built:
+                    warnings.append(f"{binary} is older than {source.relative_to(mame)}. "
+                                    "Rebuild before running driver checks.")
+                    return warnings
+    return warnings
+
+
 def prerequisites(mode: str, mame: Path) -> list[str]:
     missing = []
     if mode in ("preflight", "quick", "rom"):
@@ -34,6 +59,7 @@ def prerequisites(mode: str, mame: Path) -> list[str]:
             if not (mame / "src/mame/skeleton/datarover.cpp").is_file():
                 missing.append(f"DataRover driver in {mame} (use ddanila/mame custom)")
         else:
+            commands.append("git")
             packages.append("slirp")
             if importlib.util.find_spec("PIL") is None:
                 missing.append(f"Pillow for {sys.executable}")
@@ -86,6 +112,8 @@ def main() -> int:
     args = parser.parse_args()
     mame = args.mame_dir.expanduser().resolve()
     binary = mame / "datarover"
+    for warning in checkout_warnings(mame):
+        print(f"Warning: {warning}", file=sys.stderr)
     missing = prerequisites(args.mode, mame)
     if missing:
         for item in missing:
@@ -95,6 +123,7 @@ def main() -> int:
     if args.mode == "preflight":
         print("DataRover build prerequisites found.")
     if args.mode in ("quick", "rom"):
+        run(sys.executable, "tools/check_links.py")
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests")
         run(sys.executable, "tools/check_core_abi.py", "--mame-dir", mame)
         with tempfile.TemporaryDirectory() as tmp:
@@ -108,7 +137,7 @@ def main() -> int:
         check_machines(result.stdout)
         print("PASS: four DataRover machines, CPUs, displays and ROM definitions")
     if args.mode == "rom":
-        for test in ("serial_regression", "host_battery_regression", "desk_regression"):
+        for test in ("serial_regression", "host_battery_regression", "etherlink_startup", "desk_regression"):
             run(sys.executable, f"tools/{test}.py", "--mame", binary)
     return 0
 

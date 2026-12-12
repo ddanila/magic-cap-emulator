@@ -41,3 +41,28 @@ class CheckTests(unittest.TestCase):
         self.assertIn("pkg-config", errors)
         self.assertIn("make", errors)
         self.assertTrue(any("DataRover driver" in error for error in errors))
+
+    def test_driver_age_is_advisory(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            driver = root / "src/mame/skeleton/datarover.cpp"
+            driver.parent.mkdir(parents=True)
+            driver.touch()
+            binary = root / "datarover"
+            binary.touch()
+            os.utime(binary, (1, 1))
+            self.assertIn("older than", check.checkout_warnings(root)[0])
+            os.utime(driver, (0, 0))
+            self.assertEqual(check.checkout_warnings(root), [])
+
+    @patch("tools.check.subprocess.run")
+    def test_warn_about_unexpected_branch(self, run):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".git").touch()
+            run.return_value.stdout = "master\n"
+            self.assertIn("master", check.checkout_warnings(root)[0])
+            for branch in ("custom\n", ""):
+                run.return_value.stdout = branch
+                self.assertEqual(check.checkout_warnings(root), [])
