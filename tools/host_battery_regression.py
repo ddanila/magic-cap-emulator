@@ -23,6 +23,9 @@ local host = host_port:field(0xff)
 local ac = m.ioport.ports[":POWER_SUPPLY"]:field(1)
 local frames = 0
 local failures = 0
+-- Mirrored charge must stay above the ROM's 320-count communications cutoff.
+-- Synthetic battery settings still use their original range.
+local host_floor = 330
 local function check(label, got, expected)
     if got ~= expected then
         failures = failures + 1
@@ -56,14 +59,14 @@ emu.register_frame_done(function()
         ac.user_value = 1
         host:set_value(1)
     elseif frames == 128 then
-        check("zero percent", adc(24), 80)
+        check("zero percent floor", adc(24), host_floor)
         check("host AC detached", (p:read_u32(0x10c001c4) >> 30) & 1, 0)
         host:set_value(101)
     elseif frames == 129 then
         check("100 percent", adc(24), 800)
         host:set_value(2)
     elseif frames == 130 then
-        check("one percent rounding", adc(24), 87)
+        check("one percent floor", adc(24), host_floor)
         host:clear_value()
     elseif frames == 131 then
         check("configured AC restored", (p:read_u32(0x10c001c4) >> 30) & 1, 1)
@@ -71,7 +74,8 @@ emu.register_frame_done(function()
         host:set_value(1)
     elseif frames >= 132 and frames <= 232 then
         local percent = frames - 132
-        check("percentage " .. percent, adc(24), 80 + math.floor(percent * 7.2 + 0.5))
+        local calibrated = 80 + math.floor(percent * 7.2 + 0.5)
+        check("percentage " .. percent, adc(24), math.max(host_floor, calibrated))
         if percent < 100 then host:set_value(percent + 2)
         else
             if failures == 0 then print("PASS: host battery mapping and charge isolation") end
