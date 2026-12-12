@@ -23,6 +23,7 @@ package delivery is claimed here.
 from __future__ import annotations
 
 import argparse
+import mmap
 import os
 import subprocess
 import sys
@@ -210,19 +211,31 @@ def main(argv: list[str]) -> int:
         print("error: --frames must be positive", file=sys.stderr)
         return 2
 
+    # The SDL3 build links datarover_shim.cpp directly into MAME. Both
+    # getenv keys survive stripping. SDL2 ignores them and never exits.
+    try:
+        with mame.open("rb") as binary, mmap.mmap(
+            binary.fileno(), 0, access=mmap.ACCESS_READ
+        ) as data:
+            keys = (b"DATAROVER_CORE_DUMP", b"DATAROVER_CORE_FRAMES")
+            supported = all(data.find(key) >= 0 for key in keys)
+    except (OSError, ValueError) as exc:
+        print(f"error: cannot inspect {mame}: {exc}", file=sys.stderr)
+        return 2
+    if not supported:
+        print(
+            "error: DataRover framebuffer shim missing. Use the SDL3 MAME "
+            "executable with --mame. SDL2 builds cannot run this test.",
+            file=sys.stderr,
+        )
+        return 2
+
     if args.keepdir is not None:
         root = args.keepdir.expanduser().resolve()
         root.mkdir(parents=True, exist_ok=True)
-        return run_sides(root)
-    else:
-        with tempfile.TemporaryDirectory(prefix="core-parity-") as tmp:
-            return run_sides(Path(tmp))
-
-
-def run_sides(root: Path) -> int:
-    # Re-parse argv-free: run_sides is called with the already-validated
-    # module-level args via closure below; kept separate for testability.
-    raise NotImplementedError
+        return run_gate(mame, rompath, root, args.frames, args.timeout)
+    with tempfile.TemporaryDirectory(prefix="core-parity-") as tmp:
+        return run_gate(mame, rompath, Path(tmp), args.frames, args.timeout)
 
 
 def run_gate(
@@ -271,32 +284,4 @@ def run_gate(
 
 
 if __name__ == "__main__":
-    # Bind run_sides to the validated CLI args (keeps main() thin and the
-    # gate importable for tests without subprocess side effects).
-    _args = parse_args(sys.argv[1:])
-    _mame = _args.mame.expanduser().resolve()
-    _rompath = _args.rompath.expanduser().resolve()
-    if not _mame.is_file():
-        print(
-            f"error: MAME executable not found: {_mame}", file=sys.stderr
-        )
-        sys.exit(2)
-    if not _rompath.is_dir():
-        print(
-            f"error: ROM path not found: {_rompath}", file=sys.stderr
-        )
-        sys.exit(2)
-    if _args.frames <= 0:
-        print("error: --frames must be positive", file=sys.stderr)
-        sys.exit(2)
-
-    def run_sides(root: Path) -> int:  # noqa: F811
-        return run_gate(_mame, _rompath, root, _args.frames, _args.timeout)
-
-    if _args.keepdir is not None:
-        _root = _args.keepdir.expanduser().resolve()
-        _root.mkdir(parents=True, exist_ok=True)
-        sys.exit(run_sides(_root))
-    else:
-        with tempfile.TemporaryDirectory(prefix="core-parity-") as _tmp:
-            sys.exit(run_sides(Path(_tmp)))
+    sys.exit(main(sys.argv[1:]))
