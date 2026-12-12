@@ -1,0 +1,70 @@
+name: DataRover
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/**'
+      - 'tests/**'
+      - 'apple/DataRoverKit/Sources/CDataRoverABI/**'
+      - 'docs/media/sam-altman-signature.svg'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/**'
+      - 'tests/**'
+      - 'apple/DataRoverKit/Sources/CDataRoverABI/**'
+      - 'docs/media/sam-altman-signature.svg'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datarover-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 20 || 5 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil imagemagick
+
+      - name: Run unit tests
+        run: /usr/bin/python3 -m unittest discover -s tests
+
+      - name: Check out the shared core
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ddanila/mame
+          ref: custom
+          path: mame
+          sparse-checkout: src/libdatarover
+          persist-credentials: false
+
+      - name: Check the Apple ABI and test the host clock
+        run: |
+          python3 tools/check_core_abi.py --mame-dir mame
+          g++ -std=c++20 mame/src/libdatarover/tests/host_clock.cpp -o "$RUNNER_TEMP/host_clock"
+          "$RUNNER_TEMP/host_clock"
+
+      - name: Build and validate the DataRover driver
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: mame
+        run: |
+          git sparse-checkout disable
+          sudo apt-get install -y --no-install-recommends libsdl2-dev libsdl2-ttf-dev \
+            libfontconfig-dev libpulse-dev libasound2-dev libxinerama-dev libxi-dev
+          make -j"$(nproc)" SUBTARGET=datarover SOURCES=src/mame/skeleton/datarover.cpp \
+            NO_USE_PORTAUDIO=1 USE_QTDEBUG=0 OPTIMIZE=0 NOWERROR=1
+          ./datarover -validate
