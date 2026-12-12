@@ -6,8 +6,8 @@ MIPS handheld running Magic Cap 3.1.
 
 The emulator is a MAME driver, developed in the `custom` branch of
 [ddanila/mame](https://github.com/ddanila/mame). This companion repository
-contains the setup tools, automated regressions, and reverse-engineering
-notes.
+contains the [native macOS and iOS apps](#native-macos-and-ios-apps),
+setup tools, automated regressions, and reverse-engineering notes.
 
 ![The emulated DataRover 840 booting Magic Cap 3.1 and touring the desk, Stamps drawer, Hallway, Downtown and the Internet Center](docs/media/datarover-tour.gif)
 
@@ -75,10 +75,54 @@ PATH="/usr/lib/ccache:$PATH" \
   NO_USE_PORTAUDIO=1 \
   -j"$(nproc)"
 
-# 4. Play
+# 4. Launch the SDL emulator (for the native Apple apps, see below)
 cd ../magic-cap-emulator
 tools/start_manual.sh
 ```
+
+## Native macOS and iOS apps
+
+Both apps share a MAME core and a Metal display. Use the pointer on a Mac
+or touch the screen on an iPhone. The apps save a checkpoint when you
+leave and resume from it when you return.
+
+On an Apple silicon Mac, complete steps 1–3 above to prepare the sibling
+MAME checkout, generated headers and ROM. Install Xcode, CMake, Meson,
+Ninja and pkg-config. From the `magic-cap-emulator` directory, build the
+[network dependencies](docs/apple-bridges.md#building-the-apple-targets)
+once for both apps.
+
+```sh
+apple/DataRover/scripts/build-network-deps.sh
+```
+
+- **macOS** — Run `tools/build_mac_swift_app.sh && open build/DataRover.app`.
+- **iOS** — Open `apple/DataRover/DataRover.xcodeproj` in Xcode, select
+  the `DataRover` scheme and run it on an arm64 iPhone simulator or device.
+
+Choose **Import ROM** and select `magiccap-usa.image` from
+`../magic-cap-assets/roms/datarover840/`. For a physical iPhone, copy the
+image to Files first. See the [Apple app guide](docs/apple-shell.md) for
+controls, saves and recovery.
+
+### Install packages and get online
+
+Select the General Magic logo and choose **Load package…** or use
+**File → Install Package…** on macOS. Pick a `.pkg` file, then open the
+computer in Magic Cap’s Storeroom to start the PCLink transfer. Accept
+the installation prompts inside Magic Cap.
+
+| 1. In the Hallway, scroll right and open the Storeroom door. | 2. Tap the computer below the Directory to start the transfer. |
+| --- | --- |
+| ![Magic Cap Hallway with the Storeroom door on the left](docs/media/hallway-storeroom.png) | ![Storeroom with the PCLink computer on the left beside the shelves](docs/media/storeroom-computer.png) |
+
+Guest networking starts off. To browse the web, choose **Install Web Browser**
+in the logo menu and relaunch the app when prompted. Choose the same command
+again and open the Storeroom computer to receive Web Browser 4.0,
+MagicJavaScript and the EtherLink III driver. Follow the in-app checklist
+to set up the provider and home location, then open `http://10.0.2.2/`
+in the guest browser. The [networking guide](docs/apple-bridges.md#web-browser-40-and-the-web-proxy)
+covers the proxy and how to resume interrupted transfers.
 
 ## First boot
 
@@ -121,8 +165,9 @@ Technical deep dives:
 ## Repo layout
 
 ```
+apple/      native macOS and iOS apps and shared Swift packages
 docs/       RE notes and acceptance maps
-docs/media/ the committed README animations and their source media
+docs/media/ README screenshots, animations and source media
 tools/      automated regression harnesses and analysis scripts
 tests/      unit tests for the tools, with captured serial fixtures
 roms/       optional git-ignored compatibility path; persistent assets live in the sibling asset tree
@@ -131,7 +176,7 @@ roms/       optional git-ignored compatibility path; persistent assets live in t
 Driver development happens in the MAME fork at
 [ddanila/mame](https://github.com/ddanila/mame) (cloned as a sibling of this
 repo, `../mame`, work happens on the `custom` branch, never on `master`);
-this repo tracks notes, tools, and tests.
+this repo also contains the native apps, notes, tools and tests.
 
 ## License
 
