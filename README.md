@@ -178,6 +178,13 @@ Driver development happens in the MAME fork at
 repo, `../mame`, work happens on the `custom` branch, never on `master`);
 this repo also contains the native apps, notes, tools and tests.
 
+## Contributors
+
+[Matt Kevan](https://github.com/MattKevan) built the native macOS and iOS
+apps, the shared DataRover core and the in-app package and web browser
+installers. His work came from his [emulator fork](https://github.com/MattKevan/magic-cap-emulator)
+and [MAME custom branch](https://github.com/MattKevan/mame/tree/custom).
+
 ## License
 
 MIT — see [`LICENSE.md`](LICENSE.md). MAME driver code follows MAME's
