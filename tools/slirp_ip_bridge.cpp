@@ -25,6 +25,13 @@
 
 #include <slirp/libslirp.h>
 
+// Ubuntu 24.04 ships libslirp 4.7. Before config v6 the polling API
+// exposed POSIX file descriptors directly.
+#if SLIRP_CONFIG_VERSION_MAX < 6
+using slirp_os_socket = int;
+using slirp_ssize_t = ssize_t;
+#endif
+
 enum { MAX_PACKET = 65'535, MAX_INPUT = 1'048'576, MAX_POLL_FDS = 1'024 };
 
 struct bridge {
@@ -393,8 +400,13 @@ int main(int argc, char **argv) {
   callbacks.timer_free = timer_free;
   callbacks.timer_mod = timer_mod;
   callbacks.notify = notify;
+#if SLIRP_CONFIG_VERSION_MAX >= 6
   callbacks.register_poll_socket = register_poll_socket;
   callbacks.unregister_poll_socket = unregister_poll_socket;
+#else
+  callbacks.register_poll_fd = register_poll_socket;
+  callbacks.unregister_poll_fd = unregister_poll_socket;
+#endif
 
   struct bridge bridge = {};
   bridge.running = true;
@@ -411,7 +423,11 @@ int main(int argc, char **argv) {
     bridge.poll_fds[0].events = POLLIN;
     bridge.poll_fds[0].revents = 0;
     uint32_t timeout = 100;
+#if SLIRP_CONFIG_VERSION_MAX >= 6
     slirp_pollfds_fill_socket(bridge.slirp, &timeout, add_poll_socket, &bridge);
+#else
+    slirp_pollfds_fill(bridge.slirp, &timeout, add_poll_socket, &bridge);
+#endif
     int const ready = poll(bridge.poll_fds, nfds_t(bridge.poll_count),
                            timeout == UINT32_MAX ? -1 : int(timeout));
     if (ready < 0 && errno != EINTR) {
