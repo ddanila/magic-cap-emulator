@@ -38,7 +38,8 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends python3-pil imagemagick
+          sudo apt-get install -y --no-install-recommends \
+            python3-pil imagemagick librsvg2-bin libslirp-dev pkg-config
 
       - name: Run unit tests
         run: /usr/bin/python3 -m unittest discover -s tests
