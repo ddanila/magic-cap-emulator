@@ -64,9 +64,8 @@ at `$MAGIC_CAP_ASSETS/re/3c589/linux-3c589_cs.c`.
 
 ## Current implementation
 
-The MAME fork now has a reusable `3Com EtherLink III 3C589 PC Card` device,
-selectable as `-pccard1 3c589` or `-pccard2 3c589`. Its first implementation
-covers:
+The MAME fork provides a reusable `3Com EtherLink III 3C589 PC Card` device,
+selectable as `-pccard1 3c589` or `-pccard2 3c589`. The device supports
 
 - the published 3C589 CIS, including MANFID, LAN FUNCID, CONFIG and the
   16-byte I/O CFTABLE entry;
@@ -77,34 +76,42 @@ covers:
 - PIO transmit and receive FIFOs;
 - MAME's standard 10 Mbit network interface.
 
-The archived driver installs cleanly through PCLink. A clean retained artifact
-with the 64K `EtherLink Driver` object and zero ROM Magic Bus failures is:
+### Check card startup
 
-```text
-$MAGIC_CAP_ASSETS/runtime/pclink-etherlink-driver/20260726T190412/
-```
+Run `python3 tools/etherlink_startup.py` with the US ROM to check startup
+and autosave without a network or guest packages. The driver registers fixed
+buffers for the 11-bit frame length, including transmit padding up to 2,048
+bytes. Registering empty vectors used to abort device startup on builds with
+C++ bounds checks. This test runs in a fresh temporary directory.
 
 Passive insertion makes Magic Cap parse the CIS through the MANFID, CONFIG and
 CFTABLE entries. The driver is demand-loaded by the Wireless Connectivity
 Pack when an application asks for Ethernet; simply opening its Storeroom
 package scene does not initialize the card.
 
-The driver and modified Web Browser can coexist in one retained NVRAM tree.
-The second transfer starts directly in the Storeroom and leaves both the 64K
-`EtherLink Driver` and 454K `Web Browser` objects installed:
+### Install the driver and browser
+
+Prepare the [corrected MIPS Web Browser package](oldvcr-tls.md#reproducible-mips-package)
+first. From the emulator repository, use a fresh directory for each transfer
+so the wildcard selects exactly one run. Stop if a transfer fails.
 
 ```sh
-python3 tools/pclink_regression.py \
-  --package "$MAGIC_CAP_ASSETS/packages/WebBrowser-MIPS-USA-HTTPS.pkg" \
-  --nvram-source \
-    "$MAGIC_CAP_ASSETS/runtime/pclink-etherlink-driver/20260726T190412/nvram" \
-  --storeroom-source \
-  --workdir \
-    "$MAGIC_CAP_ASSETS/runtime/pclink-etherlink-browser"
+assets="${MAGIC_CAP_ASSETS:-$PWD/../magic-cap-assets}"
+mkdir -p "$assets/runtime"
+session=$(mktemp -d "$assets/runtime/etherlink.XXXXXX")
+python3 tools/pclink_regression.py --workdir "$session/driver" \
+  --package "$assets/packages/EtherLinkIII.pkg"
+python3 tools/pclink_regression.py --workdir "$session/browser" \
+  --package "$assets/packages/WebBrowser-MIPS-USA-HTTPS.pkg" \
+  --nvram-source "$session"/driver/*/nvram --storeroom-source
+cp -R "$session"/browser/*/nvram "$session/provider"
+provider="$session/provider"
+MAGIC_CAP_NVRAM="$provider" tools/start_manual.sh -- -pccard1 3c589 -networkprovider slirp
 ```
 
-The retained passing layered transfer is under
-`$MAGIC_CAP_ASSETS/runtime/pclink-etherlink-browser/20260726T192140/`.
+The first transfer installs the 64K EtherLink Driver with zero ROM Magic Bus
+failures. The second keeps it and adds the 454K Web Browser. Configure the
+provider in the copy so the original transfer results remain available.
 
 ## Guest configuration and first claim
 
@@ -139,11 +146,8 @@ EtherLink card” alert. The browser then remains in
 **Communicating — Contacting 1**, which is the expected boundary with no host
 network peer attached.
 
-The preserved provider setup, save states, screenshots and trace are under:
-
-```text
-$MAGIC_CAP_ASSETS/runtime/etherlink-provider-wizard/20260726T201000/
-```
+Exit MAME cleanly after configuration. Keep the same shell for the commands
+below or set `provider` to the prepared NVRAM root containing `datarover840/`.
 
 ## Rootless frame transports
 
@@ -182,10 +186,7 @@ For the complete host TCP path, Linux builds auto-detect `libslirp` through
 
 ```sh
 sudo apt-get install pkg-config libslirp-dev libglib2.0-dev
-cd ../mame
-make SUBTARGET=datarover SOURCES=src/mame/skeleton/datarover.cpp \
-  NO_USE_PORTAUDIO=1 -j"$(nproc)"
-./datarover -networkprovider slirp -listnetwork
+"${MAME_DIR:-../mame}/datarover" -networkprovider slirp -listnetwork
 ```
 
 Interface zero is `libslirp user network (10.0.2.0/24, host 10.0.2.2)`.
@@ -240,24 +241,20 @@ marker, browser automation, screenshot and teardown in one process:
 
 ```sh
 python3 tools/etherlink_regression.py \
-  --nvram-source \
-    "$MAGIC_CAP_ASSETS/runtime/etherlink-provider-wizard/20260726T201000/nvram"
+  --nvram-source "$provider"
 ```
 
 It requires a provider-configured tree containing the installed browser and
 EtherLink driver. A pass requires the canonical absolute request
 `GET http://10.0.2.2:8080/ HTTP/1.0` and
 `snapshots/etherlink-http-result.png`; generated state and captures remain
-under `$MAGIC_CAP_ASSETS/runtime/etherlink-regression/`. The clean
-2026-07-26 pass is retained under
-`20260726T193221.829181Z-2890929/`; it rendered the heading
+under `$MAGIC_CAP_ASSETS/runtime/etherlink-regression/`. The page should show
 **EtherLink III works** and the text **Magic Cap reached deterministic local
 HTTP.**
 
-Do not use a save-state restore as the live-network test setup. MAME currently
-rejects loading a state after a network backend creates its anonymous polling
-timer. Boot a copied, provider-configured NVRAM tree and keep the same MAME
-process alive through the request instead.
+Start from copied NVRAM for live HTTP. A checkpoint cannot preserve the
+peer’s TCP state. Earlier builds also rejected restoration after the network
+backend created an anonymous polling timer.
 
 ## Proxy-assisted local HTTPS
 
@@ -265,11 +262,12 @@ The same native EtherLink path carries a deterministic host-proxied TLS
 request. The corrected Web Browser 3.5 connects its native HTTPS Rule 14 to
 Slirp's `10.0.2.2:8765`; a loopback-only superserver invokes pinned Crypto
 Ancienne `carl -Npt`, which negotiates TLS with a run-local HTTPS endpoint.
-Run it with:
+Follow the [Rule 14 setup](oldvcr-tls.md#deterministic-https-regression)
+in the prepared guest and exit cleanly before running the test.
 
 ```sh
 python3 tools/https_proxy_regression.py \
-  --nvram-source "$MAGIC_CAP_ASSETS/runtime/https-rule-config/nvram"
+  --nvram-source "$provider"
 ```
 
 It requires the absolute `GET https://localhost/ HTTP/1.0` from Magic Cap, the
@@ -286,29 +284,3 @@ responses. It is deliberately fixed to host loopback and blocks non-public
 targets by default. Setup, launch commands, and the important certificate and
 browser limitations are in
 [`oldvcr-tls.md`](oldvcr-tls.md#browsing-the-live-web).
-
-## Acceptance sequence
-
-The gates, in order, are:
-
-1. **Covered:** install the modified Web Browser on top of the driver-equipped
-   NVRAM. The
-   PCLink harness supports this reproducibly with `--nvram-source
-   .../nvram --storeroom-source`.
-2. **Covered:** request a page so WCPack claims the card. The retained trace
-   contains the reset/COR sequence, Window 0 setup, station-address
-   programming and transitions through operating Windows 1, 2 and 4.
-3. **Covered:** the loopback-only UDP provider and deterministic peer carry
-   isolated raw frames; libslirp supplies a mature host TCP stack without
-   privileges.
-4. **Covered:** Magic Cap completes ARP and TCP, emits the canonical absolute
-   HTTP request, consumes the response through the byte-accurate 3C589 FIFO,
-   and renders the deterministic page.
-5. **Covered:** the loopback-only Crypto Ancienne superserver negotiates TLS
-   with a deterministic local endpoint, which observes the exact request, and
-   Magic Cap renders the response. The separate guarded launcher also relays
-   an unchanged absolute request to public HTTPS endpoints for interactive
-   browsing.
-
-Both plain HTTP and native Rule 14 proxy-assisted TLS are therefore covered
-over the original EtherLink driver.

@@ -7,14 +7,10 @@ enable **Guest networking**, and relaunch the app. The guest gets MAME's
 `10.0.2.15` guest, `10.0.2.2` host, and `10.0.2.3` DNS addresses. The
 network is user-mode NAT; it does not expose a host interface.
 
-For HTTPS in the Magic Cap browser, configure Rule 14 to use `10.0.2.2`, TCP
-port `8765`, as described in [the TLS field report](oldvcr-tls.md). The app
-listens on host loopback and makes validated TLS connections using the Apple
-trust store. The proxy only accepts bounded GET, HEAD, and POST absolute-form
-HTTPS requests. It rejects CONNECT, transfer-encoding, local/private literal
-destinations, and DNS names that resolve to local or reserved address ranges.
-Do not use it as a general purpose proxy. Proxy and
-network failure does not prevent the emulator from starting.
+| Guest browser | How to connect |
+| --- | --- |
+| Web Browser 4.0 from **Install Web Browser** | Enter `http://` addresses. The app forwards port 80 to its web proxy automatically. |
+| Web Browser 3.5.1 installed manually | Set [Rule 14](#web-browser-351-and-rule-14) for HTTPS to `10.0.2.2:8765`. |
 
 ## Web Browser 4.0 and the web proxy
 
@@ -49,13 +45,11 @@ ROM_PATH=/path/to/magiccap-usa.image \
 PACKAGE_PATH=/path/to/WebBrowser40.mc2 tools/test_core_install.sh
 ```
 
-Verified on macOS: the 508,892-byte Web Browser 4.0 package failed during
-transmission with the old ten-second total deadline and completed the PCLink
-exchange with the inactivity deadline. The shared package suite passes all
-127 tests, including retrying after the browser fails without retransferring
-EtherLink and rejecting a second simultaneous install. The native toolbar
-status popover was opened and dismissed in the running app. This transfer
-check is separate from the in-guest browsing acceptance below.
+The 508,892-byte Web Browser 4.0 package exceeded the former ten-second
+total deadline on macOS and transferred successfully with the inactivity
+deadline.
+
+### How pages reach the guest
 
 The guest browser has no TLS. A pinned patch
 (`apple/DataRover/scripts/patches/libslirp-http-redirect.patch`) makes
@@ -72,8 +66,7 @@ limits pages to about 150 KB, and offers a Reader view link on every page.
 `http://10.0.2.2/` is the proxy's start page with DuckDuckGo search.
 
 Typing `https://` in Web Browser 4.0 still fails: the browser rejects the
-scheme before connecting. Use `http://` for every site. The Rule 14 proxy
-above remains for Web Browser 3.5.1 installed by hand.
+scheme before connecting. Use `http://` for every site.
 
 Tests: `swift test --package-path apple/DataRoverKit` (DataRoverWebTests),
 `tools/test_slirp_http_redirect.sh`, and `tools/test_core_network_options.sh`.
@@ -101,6 +94,19 @@ size limit. Some `https://` strings remain in non-navigational places such as
 metadata attributes, inline JSON and visible page text. This does not replace
 the in-guest check above.
 
+## Web Browser 3.5.1 and Rule 14
+
+For the manually installed Web Browser 3.5.1, configure Rule 14 to use `10.0.2.2`, TCP
+port `8765`, as described in [the TLS field report](oldvcr-tls.md). The app
+listens on host loopback and makes validated TLS connections using the Apple
+trust store. The proxy only accepts bounded GET, HEAD, and POST absolute-form
+HTTPS requests. It rejects CONNECT, transfer-encoding, local/private literal
+destinations, and DNS names that resolve to local or reserved address ranges.
+Use this proxy only for the guest browser. The emulator can start even if
+the network or proxy fails.
+
+## Audio
+
 Guest speaker output is enabled automatically and follows the current system
 audio route and volume. Pausing or restarting the guest clears queued samples.
 The bridge does not open the microphone.
@@ -119,5 +125,4 @@ checks their SHA-256 hashes, and builds static arm64 dependencies for iOS
 device, iOS simulator, and macOS. Generated files live under
 `build/apple-network-deps` and `build/apple-network-src`; neither directory is
 committed. The dependency projects' license notices must accompany any
-distributed app. Generate/inject the Xcode project as usual after building the
-dependencies; both core targets and both apps link the same implementation.
+distributed app. Continue with the [app build](apple-shell.md#build-and-import-a-rom).
