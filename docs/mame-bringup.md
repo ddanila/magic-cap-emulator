@@ -75,10 +75,10 @@ regressions run on both platforms.
 
 ```sh
 sudo apt-get install \
-  python3-pil pkg-config libslirp-dev \
+  python3-pil pkg-config libslirp-dev libglib2.0-dev \
   binutils-mips-linux-gnu gdb-multiarch openjdk-21-jdk \
   xvfb xdotool openssl slirp bubblewrap \
-  imagemagick ffmpeg gifsicle tesseract-ocr
+  imagemagick librsvg2-bin ffmpeg gifsicle tesseract-ocr
 ```
 
 The cross-GCC packages are not required. `binutils-mips-linux-gnu` supplies
@@ -246,6 +246,21 @@ The terminal keyboard is connected to UART A, so monitor commands can be
 entered at the prompt.
 
 ## Automated checks
+
+The [DataRover workflow](https://github.com/ddanila/magic-cap-emulator/actions/workflows/ci.yml)
+runs the Python unit suite on pushes and pull requests to `main` that
+change tools, tests, the signature fixture, the Apple C interface or the
+workflow. It checks the Apple declarations against the MAME `custom` branch
+and builds and runs the C++ host clock test. These checks have a five-minute
+limit. A newer run on the same branch or pull request cancels the previous one.
+
+Choose **Run workflow** on that page to also compile the Linux DataRover
+target and run `./datarover -validate` against all four machine definitions.
+This is useful after a change to the sibling MAME repository, which does
+not trigger this workflow. The manual run has a 20-minute limit including
+the fast checks. It disables optimization and the Qt debugger to save time.
+Neither mode downloads a ROM. Run the boot and hardware regressions below
+locally with your asset tree.
 
 Validate the driver and ROM definition:
 
