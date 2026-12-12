@@ -67,5 +67,5 @@ jobs:
           sudo apt-get install -y --no-install-recommends libsdl2-dev libsdl2-ttf-dev \
             libfontconfig-dev libpulse-dev libasound2-dev libxinerama-dev libxi-dev
           make -j"$(nproc)" SUBTARGET=datarover SOURCES=src/mame/skeleton/datarover.cpp \
-            NO_USE_PORTAUDIO=1 USE_QTDEBUG=0 OPTIMIZE=0 NOWERROR=1
+            NO_USE_PORTAUDIO=1 USE_QTDEBUG=0 USE_SLIRP=0 OPTIMIZE=0 NOWERROR=1
           ./datarover -validate

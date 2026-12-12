@@ -259,6 +259,9 @@ target and run `./datarover -validate` against all four machine definitions.
 This is useful after a change to the sibling MAME repository, which does
 not trigger this workflow. The manual run has a 20-minute limit including
 the fast checks. It disables optimization and the Qt debugger to save time.
+The build sets `USE_SLIRP=0` because Ubuntu 24.04 ships libslirp 4.7, which
+MAME’s optional networking backend cannot use. The Python suite still builds
+and exercises the standalone libslirp bridge.
 Neither mode downloads a ROM. Run the boot and hardware regressions below
 locally with your asset tree.
 
