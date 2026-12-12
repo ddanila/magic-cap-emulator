@@ -1,5 +1,7 @@
 # DataRover iOS shell — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Scope: Xcode project + SwiftUI shell + static-lib core, sideload dev
 build. Pen + power/option buttons + software keyboard. Approach: new
 SwiftUI shell over the core ABI (MAME4iOS shape, no 0.139 baggage).

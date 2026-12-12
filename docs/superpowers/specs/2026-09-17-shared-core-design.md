@@ -1,5 +1,7 @@
 # DataRover shared core (mac/iOS) — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Scope: extract the driver into a portable `libdatarover` core with a C
 ABI, serving a mac SwiftUI shell now and an iOS SwiftUI shell next.
 Approach A (core/frontend separation, the OpenEmu/MAME4iOS/UTM shape).

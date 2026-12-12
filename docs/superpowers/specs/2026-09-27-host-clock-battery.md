@@ -1,5 +1,7 @@
 # Host clock and battery synchronization
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 The user approved two independent settings in the shared Apple shell: sync the
 Magic Cap calendar to host local date/time on launch and resume, and periodically
 mirror host main battery percentage and external power. Keep backup battery

@@ -1,5 +1,7 @@
 # Web upgrade proxy and Web Browser 4.0 installer
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 ## Goal
 
 Make Magic Cap's Web Browser 4.0 load and read modern HTTPS sites in the

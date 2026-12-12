@@ -1,5 +1,7 @@
 # Web Upgrade Proxy and Web Browser 4.0 Installer Implementation Plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let Magic Cap's Web Browser 4.0 read modern HTTPS sites through a host proxy that the guest reaches transparently, and install the browser with one action in the Apple apps.

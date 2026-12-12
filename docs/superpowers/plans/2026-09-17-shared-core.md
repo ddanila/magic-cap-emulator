@@ -1,5 +1,7 @@
 # libdatarover Shared Core Implementation Plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Extract the DataRover driver into a portable `libdatarover` core with a C ABI, proven by an SDL shim that keeps today's app working unchanged.

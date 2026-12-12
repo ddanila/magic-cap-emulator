@@ -1,5 +1,7 @@
 # Host synchronization implementation plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Goal: implement the approved independent host clock and battery settings.
 Architecture: Apple shell samples host state; a thread-safe core ABI queues it;
 the emulation worker changes battery inputs and the identified guest calendar.

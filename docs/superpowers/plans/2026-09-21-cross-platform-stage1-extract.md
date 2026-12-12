@@ -1,5 +1,7 @@
 # Cross-platform DataRover — Stage 1: extract the shared layer — Implementation Plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Move the iOS app's portable logic and shared UI into a local SwiftPM package (`apple/DataRoverKit`) consumed by a now-thin iOS app target, with no user-visible behavior change.

@@ -1,5 +1,7 @@
 # Host sync, networking, packages and HTTPS on macOS/iOS
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Date: 2026-09-19. Status: proposed, not started.
 
 ## What was asked

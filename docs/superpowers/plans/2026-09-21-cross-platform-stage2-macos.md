@@ -1,5 +1,7 @@
 # Cross-platform DataRover — Stage 2: the macOS target — Implementation Plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a sandboxed native macOS app that runs the same emulation core as the iOS app, sharing `DataRoverKit`/`DataRoverShell` and the DataRover device shell, with a macOS menu bar instead of the iOS touch/sheet chrome.

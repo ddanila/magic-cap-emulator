@@ -1,5 +1,7 @@
 # PCLink Install Package Implementation Plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** File → Install Package… transfers a user-picked `.pkg` into the running DataRover app over PCLink.

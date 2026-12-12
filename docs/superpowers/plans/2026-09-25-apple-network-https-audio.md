@@ -1,5 +1,7 @@
 # Apple network, HTTPS, and audio implementation plan
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add cross-platform guest Internet access, HTTPS browsing, and speaker playback to the iOS and macOS apps.

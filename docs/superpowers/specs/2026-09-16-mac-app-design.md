@@ -1,5 +1,7 @@
 # DataRover macOS .app — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Scope: local-use `.app` wrapper + first-run setup wizard. No emulator
 changes, no distribution signing, no native UI beyond the wizard.
 

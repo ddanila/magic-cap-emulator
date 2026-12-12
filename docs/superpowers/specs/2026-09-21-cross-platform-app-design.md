@@ -1,5 +1,7 @@
 # DataRover cross-platform (iOS + macOS) app — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Scope: turn the iOS-only Xcode project into a two-platform Apple app —
 shared core package, thin iOS and macOS layers, native macOS shell.
 

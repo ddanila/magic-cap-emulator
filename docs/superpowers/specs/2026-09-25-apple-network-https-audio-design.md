@@ -1,5 +1,7 @@
 # Apple app networking, HTTPS, and audio — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Date: 2026-09-25. Status: approved design; implementation plan pending.
 
 ## Goal

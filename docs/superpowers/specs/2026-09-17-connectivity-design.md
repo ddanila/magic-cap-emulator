@@ -1,5 +1,7 @@
 # DataRover connectivity — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Scope: File → Install Package… (phase 1, this spec), Network toggle +
 guest setup (phase 2, same design), Device buttons + Right-Alt remap
 (bounded companion). Cocoa menubar only; no SwiftUI (see Alternatives).

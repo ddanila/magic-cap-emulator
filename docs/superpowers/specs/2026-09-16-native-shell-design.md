@@ -1,5 +1,7 @@
 # DataRover native app shell — design
 
+> Historical document. See the [archive index](../README.md) for current guides and later design changes.
+
 Scope: fork-localized shell patch on the `custom` branch + bundle-side
 packaging in this repo. Delivers: DataRover branding everywhere, native
 mac menubar, Alt-release pointer capture with a custom stylus cursor.
