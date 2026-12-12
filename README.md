@@ -1,5 +1,8 @@
 # DataRover 840 / Magic Cap Emulator
 
+[![DataRover CI](https://github.com/ddanila/magic-cap-emulator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ddanila/magic-cap-emulator/actions/workflows/ci.yml)
+[Changelog](CHANGELOG.md)
+
 The first emulator for the
 [General Magic DataRover 840](https://pdamuseum.eu/pda/datarover840/), a 1998
 MIPS handheld running Magic Cap 3.1.
@@ -64,6 +67,7 @@ git clone --branch custom https://github.com/ddanila/mame.git
 #    They are copyrighted abandonware and are never committed to this repo;
 #    the mirror defaults to a magic-cap-assets directory next to the clones.
 cd magic-cap-emulator
+tools/check.py preflight
 tools/fetch_assets.sh all
 
 # 3. Build only the DataRover driver (much faster than a full MAME build)
@@ -135,6 +139,15 @@ persistent state, and generated artifacts in `../magic-cap-assets`. Both
 locations are configurable; see the
 [full setup guide](docs/mame-bringup.md).
 
+## Local checks
+
+With the [verification dependencies](docs/mame-bringup.md#2-full-development-and-verification)
+installed, run `tools/check.py` from this repository to reproduce the fast
+CI checks. No ROM or compiled emulator is required. After building, run
+`tools/check.py smoke` to validate all four models or `tools/check.py rom`
+to include serial boot, battery and desktop checks. See
+[automated checks](docs/mame-bringup.md#automated-checks) for custom paths.
+
 ## Documentation
 
 Start with:
@@ -147,6 +160,8 @@ Start with:
   boundaries.
 - [User-guide coverage](docs/user-guide.md) — product workflows exercised by
   the emulator.
+
+For earlier implementation decisions, see the [Apple development archive](docs/superpowers/README.md).
 
 Technical deep dives:
 

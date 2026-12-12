@@ -181,7 +181,7 @@ For the complete host TCP path, Linux builds auto-detect `libslirp` through
 `pkg-config` and include a second rootless provider:
 
 ```sh
-sudo apt-get install pkg-config libslirp-dev
+sudo apt-get install pkg-config libslirp-dev libglib2.0-dev
 cd ../mame
 make SUBTARGET=datarover SOURCES=src/mame/skeleton/datarover.cpp \
   NO_USE_PORTAUDIO=1 -j"$(nproc)"

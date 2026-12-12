@@ -32,7 +32,7 @@ Install the Xcode Command Line Tools, then:
 
 ```sh
 xcode-select --install
-brew install sdl2 sdl2_ttf coreutils unar unshield
+brew install sdl3 pkg-config coreutils unar unshield
 ```
 
 macOS already supplies Git, Python 3, `curl`, `unzip`, and `gzip`.
@@ -45,9 +45,9 @@ archived research inputs fetched by `tools/fetch_assets.sh all`.
 ```sh
 sudo apt-get update
 sudo apt-get install \
-  git build-essential python3 \
+  git build-essential python3 pkg-config libslirp-dev libglib2.0-dev \
   libsdl2-dev libsdl2-ttf-dev libfontconfig-dev libpulse-dev \
-  qt6-base-dev qt6-base-dev-tools qtchooser \
+  libasound2-dev libxinerama-dev libxi-dev qt6-base-dev qt6-base-dev-tools qtchooser \
   ccache curl unzip gzip unar unshield
 ```
 
@@ -75,7 +75,7 @@ regressions run on both platforms.
 
 ```sh
 sudo apt-get install \
-  python3-pil pkg-config libslirp-dev libglib2.0-dev \
+  python3-pil \
   binutils-mips-linux-gnu gdb-multiarch openjdk-21-jdk \
   xvfb xdotool openssl slirp bubblewrap \
   imagemagick librsvg2-bin ffmpeg gifsicle tesseract-ocr
@@ -117,6 +117,11 @@ Clone both repositories side by side, in any parent directory:
 git clone https://github.com/ddanila/magic-cap-emulator.git
 git clone --branch custom https://github.com/ddanila/mame.git
 ```
+
+From the emulator repository, run `tools/check.py preflight` before compiling.
+It lists missing tools, development packages and driver sources together.
+On Linux it checks the networking-enabled build, including libslirp. The
+macOS check assumes the Homebrew SDL3 installation above.
 
 Build only the DataRover driver:
 
@@ -247,6 +252,21 @@ entered at the prompt.
 
 ## Automated checks
 
+Run these commands from the emulator repository. Pick the check that
+matches what you have installed.
+
+| Command | What it checks | Requires |
+| --- | --- | --- |
+| `tools/check.py preflight` | Compiler, make, pkg-config modules and driver source | MAME source checkout |
+| `tools/check.py` | Python tests, Apple C declarations and C++ host clock | Verification dependencies and MAME source |
+| `tools/check.py smoke` | MAME validation and the CPU, LCD and ROM declarations of all four models | Built emulator, no ROM |
+| `tools/check.py rom` | Fast checks and smoke test, then serial boot, host battery and desk calibration | Normal optimized build and retail US ROM |
+
+All modes accept `--mame-dir PATH` or `MAME_DIR` to override `../mame`.
+Point it at the checkout containing `src/libdatarover` on the `custom`
+branch. The ROM checks use `MAGIC_CAP_ASSETS` and the existing regression
+artifact directories. An unoptimized CI build can exceed boot timeouts.
+
 The [DataRover workflow](https://github.com/ddanila/magic-cap-emulator/actions/workflows/ci.yml)
 runs the Python unit suite on pushes and pull requests to `main` that
 change tools, tests, the signature fixture, the Apple C interface or the
@@ -255,13 +275,12 @@ and builds and runs the C++ host clock test. These checks have a five-minute
 limit. A newer run on the same branch or pull request cancels the previous one.
 
 Choose **Run workflow** on that page to also compile the Linux DataRover
-target and run `./datarover -validate` against all four machine definitions.
+target and validate all four machine definitions.
 This is useful after a change to the sibling MAME repository, which does
 not trigger this workflow. The manual run has a 20-minute limit including
 the fast checks. It disables optimization and the Qt debugger to save time.
-The build sets `USE_SLIRP=0` because Ubuntu 24.04 ships libslirp 4.7, which
-MAME’s optional networking backend cannot use. The Python suite still builds
-and exercises the standalone libslirp bridge.
+The build enables libslirp and runs the same preflight and smoke checks
+as the local runner. The Python suite also exercises the standalone bridge.
 Neither mode downloads a ROM. Run the boot and hardware regressions below
 locally with your asset tree.
 
